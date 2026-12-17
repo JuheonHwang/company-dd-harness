@@ -51,6 +51,17 @@ class TestValidateReport(unittest.TestCase):
                 f"Expected undefined E99 error, got: {errors}",
             )
 
+    def test_missing_reputation_fails(self) -> None:
+        text = SAMPLE_REPORT.read_text(encoding="utf-8").replace("평판", "항목")
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "no_rep.md"
+            p.write_text(text, encoding="utf-8")
+            errors = validate_report(p)
+            self.assertTrue(
+                any("External Reputation" in e for e in errors),
+                f"Expected missing reputation error, got: {errors}",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
