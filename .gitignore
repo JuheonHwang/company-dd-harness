@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+*.pyc
+# Keep personal/private company reports untracked by default
+reports/*.md
+!reports/.gitkeep
