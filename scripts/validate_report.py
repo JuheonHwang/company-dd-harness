@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Validate Company Due Diligence Markdown reports against harness guardrails.
+"""Validate Company Due Diligence Markdown reports (v0.2) against harness guardrails.
 
 Zero external dependencies (Python 3 standard library only).
 Checks:
-1. Required sections exist.
-2. Evidence tags ([사실], [추정], [미확인-면접확인필요]) are used.
-3. Every [사실] line includes at least one source citation ([S#]) or URL, and all cited [S#] IDs exist in the Sources table.
+1. Required v0.2 sections exist (Executive Summary, Bullet Summary, Interview Questions,
+   Evidence & Sources, Self-Audit).
+2. Runway estimation (24-36M safety benchmark) and Sector Capital Flow sections are present.
+3. Every [사실] line includes at least one citation ([S#], [E#], [R#]) or URL, and all
+   cited [S#] / [E#] IDs exist in Section 4.
 4. Minimum 3 risks/unknowns listed in Executive Summary.
-5. Between 5 and 7 interview verification questions exist in Section 3.
+5. Between 5 and 7 interview verification questions exist in Section 3, each with Green/Red signals.
 """
 
 from __future__ import annotations
@@ -18,16 +20,19 @@ from pathlib import Path
 
 REQUIRED_HEADINGS = [
     "## 1. Executive Summary",
-    "## 2. 축별 상세 분석",
+    "## 2. 축별 핵심 요약",
     "## 3. 면접 역질문 리스트",
-    "## 4. 출처 목록",
+    "## 4. 상세 근거 및 출처",
     "## 5. Self-Audit 체크리스트",
 ]
 
 FACT_TAG_RE = re.compile(r"\[사실\]")
 SOURCE_REF_RE = re.compile(r"\[S(\d+)\]")
+EVIDENCE_REF_RE = re.compile(r"\[E(\d+)\]")
+REVIEW_REF_RE = re.compile(r"\[R(\d+)\]")
 URL_RE = re.compile(r"https?://\S+")
 SOURCE_ROW_RE = re.compile(r"^\|\s*`?S(\d+)`?\s*\|.*?(https?://\S+)")
+EVIDENCE_DEF_RE = re.compile(r"^-\s+\*\*`?E(\d+)`?")
 
 
 def extract_section(text: str, start_prefix: str, next_prefix: str | None) -> str:
@@ -53,52 +58,72 @@ def validate_report(path: Path) -> list[str]:
         if heading not in text:
             errors.append(f"Missing required section heading: '{heading}'")
 
-    # 2. Parse Sources table
-    sources_section = extract_section(text, "## 4. 출처 목록", "## 5. Self-Audit 체크리스트")
+    # 2. Parse Section 4 Evidence IDs (E#) and Sources table (S#)
+    sec4 = extract_section(text, "## 4. 상세 근거 및 출처", "## 5. Self-Audit 체크리스트")
     defined_sources: set[str] = set()
-    for line in sources_section.splitlines():
-        m = SOURCE_ROW_RE.match(line.strip())
-        if m:
-            defined_sources.add(m.group(1))
+    defined_evidence: set[str] = set()
+    for line in sec4.splitlines():
+        stripped = line.strip()
+        ms = SOURCE_ROW_RE.match(stripped)
+        if ms:
+            defined_sources.add(ms.group(1))
+        me = EVIDENCE_DEF_RE.match(stripped)
+        if me:
+            defined_evidence.add(me.group(1))
 
     if not defined_sources:
-        errors.append("Sources table has no valid entries with ID (`S1`, ...) and http(s) URL.")
+        errors.append("Section 4 Sources table has no valid entries with ID (`S1`, ...) and http(s) URL.")
+    if not defined_evidence:
+        errors.append('Section 4.1 must define structured evidence items (`- **`E1`** ...`).')
 
-    # 3. Check [사실] lines have source citations and all cited IDs are defined
+    # 3. Runway and Sector Capital Flow presence checks inside Section 2
+    sec2 = extract_section(text, "## 2. 축별 핵심 요약", "## 3. 면접 역질문 리스트")
+    if "예상 런웨이" not in sec2 and "런웨이" not in sec2:
+        errors.append("Section 2 must include an explicit Runway estimation item ('예상 런웨이').")
+    if "섹터 자금" not in sec2 and "자금 흐름" not in sec2:
+        errors.append("Section 2 must include an explicit Sector Capital Flow item ('섹터 자금').")
+
+    # 4. Check [사실] lines have citations and all cited [S#]/[E#] IDs are defined
     fact_count = 0
     for idx, line in enumerate(lines, start=1):
-        # Skip checklist / rubric explanation lines inside Section 5
-        if line.strip().startswith("- ["):
+        stripped = line.strip()
+        if stripped.startswith("- ["):
             continue
         if FACT_TAG_RE.search(line):
             fact_count += 1
-            refs = SOURCE_REF_RE.findall(line)
-            has_url = bool(URL_RE.search(line))
-            if not refs and not has_url:
+            has_ref = bool(
+                SOURCE_REF_RE.search(line)
+                or EVIDENCE_REF_RE.search(line)
+                or REVIEW_REF_RE.search(line)
+                or URL_RE.search(line)
+            )
+            if not has_ref:
                 errors.append(
-                    f"Line {idx}: [사실] claim lacks source citation ([S#]) or URL: {line.strip()[:80]}"
+                    f"Line {idx}: [사실] claim lacks source/evidence citation ([S#]/[E#]/[R#]) or URL: {stripped[:80]}"
                 )
         for ref_id in SOURCE_REF_RE.findall(line):
             if ref_id not in defined_sources:
                 errors.append(f"Line {idx}: Cited source [S{ref_id}] is missing from Section 4 Sources table.")
+        for ev_id in EVIDENCE_REF_RE.findall(line):
+            if ev_id not in defined_evidence:
+                errors.append(f"Line {idx}: Cited evidence [E{ev_id}] is missing from Section 4.1 Evidence list.")
 
     if fact_count == 0:
         errors.append("No [사실] tagged claims found in report.")
 
-    # 4. Check at least 3 risks in Executive Summary
-    exec_section = extract_section(text, "## 1. Executive Summary", "## 2. 축별 상세 분석")
+    # 5. Check at least 3 risks in Executive Summary
+    exec_section = extract_section(text, "## 1. Executive Summary", "## 2. 축별 핵심 요약")
     risk_block = extract_section(exec_section, "### 핵심 리스크", None)
     risk_items = re.findall(r"^\d+\.\s+.+", risk_block, flags=re.MULTILINE)
     if len(risk_items) < 3:
         errors.append(f"Executive Summary must list at least 3 risks/unknowns (found {len(risk_items)}).")
 
-    # 5. Check 5~7 interview questions in Section 3
-    q_section = extract_section(text, "## 3. 면접 역질문 리스트", "## 4. 출처 목록")
+    # 6. Check 5~7 interview questions in Section 3 with Green/Red signals
+    q_section = extract_section(text, "## 3. 면접 역질문 리스트", "## 4. 상세 근거 및 출처")
     questions = re.findall(r"^\d+\.\s+\*\*.+", q_section, flags=re.MULTILINE)
     if not (5 <= len(questions) <= 7):
         errors.append(f"Section 3 must contain 5 to 7 numbered interview questions (found {len(questions)}).")
 
-    # 6. Check Green/Red signals present in Section 3
     green_count = len(re.findall(r"긍정 시그널\s*\(Green\)", q_section))
     red_count = len(re.findall(r"경고 시그널\s*\(Red\)", q_section))
     if green_count < len(questions) or red_count < len(questions):
