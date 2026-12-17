@@ -11,7 +11,7 @@ Claude Code, Codex, Gemini CLI, Paseo 등 `AGENTS.md` / `CLAUDE.md`를 읽는 �
 - **개조식 요약 + 하단 근거 분리**: 본문(Section 1~2)은 10초 만에 스캔할 수 있는 짧은 개조식으로 구성하고, 상세 수치·런웨이 계산 가정·출처 URL은 하단 Section 4에 모아서 관리합니다.
 - **24~36개월 런웨이 안전선 모델**: 공개 투자금·손익·인원 규모 기반으로 월간 소진액과 예상 런웨이를 정량 추정해 `안정(≥36M) / 양호(24~35M) / 주의(12~23M) / 위험(<12M)`으로 판정합니다.
 - **산업 섹터 자금 흐름 & 세간 평판**: 해당 섹터의 VC·빅테크·정책 자금 유입 온도와 함께, 업계·개발자·시장에서 이 회사가 받는 **대외 평판(긍정·비판 양면)**을 평가합니다.
-- **내부 리뷰 opt-in 슬롯**: 잡플래닛·블라인드 등 로그인 필요 사이트는 우회 수집하지 않고, 사용자가 직접 추출한 텍스트(`inputs/<company>-reviews.txt`, `.gitignore` 처리)를 넣으면 반복되는 구조적 조직 시그널만 필터링해 반영합니다.
+- **내부 리뷰 & LinkedIn 전직자 opt-in 슬롯**: 잡플래닛·블라인드·LinkedIn 등 로그인 필요 사이트는 우회 수집하지 않고, 사용자가 직접 복사한 내부 리뷰(`inputs/<company>-reviews.txt`)와 LinkedIn `Past company` 전직자 목록(`inputs/<company>-alumni.txt`, 모두 `.gitignore` 처리)을 넣으면 반복 조직 시그널과 실제 이직 업계 분포를 자동 요약합니다.
 - **Zero-dependency 자동 검증기**: `scripts/validate_report.py`가 출처 누락 `[사실]`, 미등록 `[S#]`/`[E#]`, 런웨이·섹터 항목 누락, 면접 역질문(Green/Red 시그널) 구성을 자동 검증합니다.
 
 ---
@@ -32,7 +32,8 @@ cd company-dd-harness
 - 프리셋: career-general (필요 시 startup-eval, kr-specialist 추가)
 - 검토 포지션: Senior ML Engineer (선택)
 - JD: <채용 공고 URL 또는 텍스트> (선택)
-- 내부 리뷰: inputs/<company>-reviews.txt (선택, 직접 로그인 후 저장한 텍스트)
+- 내부 리뷰: inputs/<company>-reviews.txt (선택, 잡플래닛/블라인드 직접 추출 텍스트)
+- LinkedIn 전직자: inputs/<company>-alumni.txt (선택, LinkedIn People → Past company 검색 결과 복사본)
 ```
 
 > `reports/*.md`와 `inputs/*`는 `.gitignore`에 등록되어 있어, 개인 조사 리포트와 내부 리뷰 원문이 실수로 원격 저장소에 푸시되지 않습니다.
@@ -52,7 +53,7 @@ python3 scripts/validate_report.py reports/<company>-<YYYY-MM-DD>.md
 | 2. 섹터 자금 흐름 & BM | **이 산업 섹터에 돈이 몰리고 있는가?** 반복 유료 고객이 존재하는가? |
 | 3. 기술력 & 도메인 실체 | 마케팅 뒤에 실제 프로덕션 엔지니어링·연구 역량이 있는가? |
 | 4. 경영진·조직 & 내부 리뷰 | 경영진 실행력과 (opt-in 리뷰 기반) 내부 조직 운영이 건강한가? |
-| 5. 역할 적합성 & 커리어 복리 | 2~3년 후 내 시장가치와 다음 선택권이 실제로 올라가는가? |
+| 5. 역할 적합성 & 출신 이직 경로 | 2~3년 후 시장가치가 오르는가? **실제 출신 인력들은 어느 업계·기업으로 이직하는가?** |
 | 6. 면접 역질문 검증 | 공개 자료의 공백을 면접 자리에서 어떻게 확인할 것인가? |
 
 ### 선택 프리셋 (`rubrics/presets/`)

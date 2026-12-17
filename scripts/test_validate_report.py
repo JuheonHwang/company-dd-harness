@@ -62,6 +62,17 @@ class TestValidateReport(unittest.TestCase):
                 f"Expected missing reputation error, got: {errors}",
             )
 
+    def test_missing_alumni_fails(self) -> None:
+        text = SAMPLE_REPORT.read_text(encoding="utf-8").replace("이직 경로", "경력").replace("Alumni", "Career")
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "no_alumni.md"
+            p.write_text(text, encoding="utf-8")
+            errors = validate_report(p)
+            self.assertTrue(
+                any("Alumni Exit Paths" in e for e in errors),
+                f"Expected missing alumni error, got: {errors}",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

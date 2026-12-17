@@ -30,6 +30,7 @@ FACT_TAG_RE = re.compile(r"\[사실\]")
 SOURCE_REF_RE = re.compile(r"\[S(\d+)\]")
 EVIDENCE_REF_RE = re.compile(r"\[E(\d+)\]")
 REVIEW_REF_RE = re.compile(r"\[R(\d+)\]")
+ALUMNI_REF_RE = re.compile(r"\[A(\d+)\]")
 URL_RE = re.compile(r"https?://\S+")
 SOURCE_ROW_RE = re.compile(r"^\|\s*`?S(\d+)`?\s*\|.*?(https?://\S+)")
 EVIDENCE_DEF_RE = re.compile(r"^-\s+\*\*`?E(\d+)`?")
@@ -84,6 +85,8 @@ def validate_report(path: Path) -> list[str]:
         errors.append("Section 2 must include an explicit Sector Capital Flow item ('섹터 자금').")
     if "평판" not in sec2:
         errors.append("Section 2 must include an explicit External Reputation item ('세간/대외 평판').")
+    if "이직 경로" not in sec2 and "Alumni" not in sec2:
+        errors.append("Section 2 must include an explicit Alumni Exit Paths item ('출신 이직 경로' / 'Alumni').")
 
     # 4. Check [사실] lines have citations and all cited [S#]/[E#] IDs are defined
     fact_count = 0
@@ -97,6 +100,7 @@ def validate_report(path: Path) -> list[str]:
                 SOURCE_REF_RE.search(line)
                 or EVIDENCE_REF_RE.search(line)
                 or REVIEW_REF_RE.search(line)
+                or ALUMNI_REF_RE.search(line)
                 or URL_RE.search(line)
             )
             if not has_ref:

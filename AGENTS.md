@@ -13,9 +13,9 @@
    - 스타트업 초기 합류/사업성 집중: [`rubrics/presets/startup-eval.md`](rubrics/presets/startup-eval.md)
    - 한국 병역특례/연구직(전문연구요원 등) 검토 시: [`rubrics/presets/kr-specialist.md`](rubrics/presets/kr-specialist.md)
    - 사용자가 프리셋을 지정하지 않으면 `career-general`을 기본 적용한다.
-4. **내부 리뷰 데이터 (opt-in)**:
-   - 사용자가 직접 추출한 잡플래닛·블라인드 등 내부 리뷰 텍스트 또는 파일(`inputs/<company>-reviews.txt`)을 제공한 경우에만 반영한다.
-   - **로그인/인증이 필요한 사이트를 자동 우회·스크래핑하지 않는다.** 내부 리뷰가 제공되지 않았다면 조직 내부 시그널을 `[미확인-면접확인필요]`로 표기한다.
+4. **내부 리뷰 & 전직자 데이터 (opt-in)**:
+   - 사용자가 직접 추출한 잡플래닛·블라인드 내부 리뷰(`inputs/<company>-reviews.txt`) 또는 LinkedIn `Past company` 전직자 목록(`inputs/<company>-alumni.txt`)을 제공한 경우에만 반영한다.
+   - **로그인/인증이 필요한 사이트(잡플래닛·블라인드·LinkedIn 등)를 자동 우회·스크래핑하지 않는다.** 미제공 시 내부 조직 시그널 및 정량 이직 분포는 `[미확인-면접확인필요]`로 표기한다.
 5. **템플릿 준수 (개조식 + 하단 근거 분리)**:
    - [`templates/report-template.md`](templates/report-template.md) 구조에 맞춰 `reports/<company-slug>-<YYYY-MM-DD>.md`에 작성한다.
    - 본문(Section 1~2)은 **간결한 개조식(Bullet)**으로 핵심 결론만 제시하고, 상세 수치·계산 가정·원문 근거·URL은 **하단 Section 4(`상세 근거 및 출처`)에 분리 정리**한다.
