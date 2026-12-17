@@ -30,6 +30,7 @@ cd company-dd-harness
 ```text
 <기업명>에 대해 실사 리포트를 작성해줘.
 - 프리셋: career-general (필요 시 startup-eval, kr-specialist 추가)
+- 병역특례 체크 (kr-specialist 선택 시): [x] 전문연구요원 / [ ] 산업기능요원
 - 검토 포지션: Senior ML Engineer (선택)
 - JD: <채용 공고 URL 또는 텍스트> (선택)
 - 내부 리뷰: inputs/<company>-reviews.txt (선택, 잡플래닛/블라인드 직접 추출 텍스트)
@@ -59,7 +60,7 @@ python3 scripts/validate_report.py reports/<company>-<YYYY-MM-DD>.md
 ### 선택 프리셋 (`rubrics/presets/`)
 - `career-general`: 일반 경력직 이직 관점 (보상/스톡옵션, 엔지니어링 성숙도, 초기 90일 기대치)
 - `startup-eval`: 초기 스타트업 합류·사업성 관점 (PMF, 유닛 이코노믹스, 다음 라운드 마일스톤)
-- `kr-specialist`: 한국 병역지정업체/장기 의무 재직 연구직(전문연구요원 등) 관점 (지정업체 안정성, R&D 직무 정합성, 행정 프로세스)
+- `kr-specialist`: 한국 병역특례(**전문연구요원** / **산업기능요원** 체크 선택) 관점 — **병역지정업체 지정 여부(병무청 병역일터 기준)**, 배정(TO)/전직 수용 시그널, 24~36M 런웨이 가중 필터, 직무 정합성 점검
 
 ---
 

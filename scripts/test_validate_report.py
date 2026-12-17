@@ -73,6 +73,21 @@ class TestValidateReport(unittest.TestCase):
                 f"Expected missing alumni error, got: {errors}",
             )
 
+    def test_kr_specialist_requires_designation_table(self) -> None:
+        text = SAMPLE_REPORT.read_text(encoding="utf-8").replace(
+            "`career-general`, `startup-eval`",
+            "`career-general`, `kr-specialist`",
+            1,
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "missing_mil.md"
+            p.write_text(text, encoding="utf-8")
+            errors = validate_report(p)
+            self.assertTrue(
+                any("military designation status table" in e for e in errors),
+                f"Expected missing military designation table error, got: {errors}",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

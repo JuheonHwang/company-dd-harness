@@ -87,6 +87,10 @@ def validate_report(path: Path) -> list[str]:
         errors.append("Section 2 must include an explicit External Reputation item ('세간/대외 평판').")
     if "이직 경로" not in sec2 and "Alumni" not in sec2:
         errors.append("Section 2 must include an explicit Alumni Exit Paths item ('출신 이직 경로' / 'Alumni').")
+    if "kr-specialist" in text and ("지정업체 여부" not in sec2 and "병역특례" not in sec2):
+        errors.append(
+            "Preset 'kr-specialist' is enabled, so Section 2.6 must include the military designation status table."
+        )
 
     # 4. Check [사실] lines have citations and all cited [S#]/[E#] IDs are defined
     fact_count = 0
