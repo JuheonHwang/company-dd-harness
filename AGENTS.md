@@ -19,9 +19,12 @@
 5. **템플릿 준수 (개조식 + 하단 근거 분리)**:
    - [`templates/report-template.md`](templates/report-template.md) 구조에 맞춰 `reports/<company-slug>-<YYYY-MM-DD>.md`에 작성한다.
    - 본문(Section 1~2)은 **간결한 개조식(Bullet)**으로 핵심 결론만 제시하고, 상세 수치·계산 가정·원문 근거·URL은 **하단 Section 4(`상세 근거 및 출처`)에 분리 정리**한다.
-6. **자동 검증 실행**:
+6. **Step 4. 자동 검증 및 PDF 생성**
+   - Section 4.3에 템플릿 스키마를 따르는 `dd-metrics` fenced JSON 블록을 한 개 작성한다. `axis_scores`와 `runway`를 포함하고, 시각화 수치와 단위를 본문 및 Section 4 근거에 맞춘다.
+   - 검증에서 `PASS`를 확인한 뒤 PDF를 생성하고 Figure와 한글 표시를 확인한다.
    ```bash
    python3 scripts/validate_report.py reports/<company-slug>-<YYYY-MM-DD>.md
+   python3 scripts/export_pdf.py reports/<company-slug>-<YYYY-MM-DD>.md
    ```
 
 ## 환각 방지 및 신뢰성 절대 규칙 (Hard Guardrails)

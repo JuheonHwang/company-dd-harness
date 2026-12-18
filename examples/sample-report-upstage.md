@@ -115,7 +115,7 @@
 
 ### 4.1 축별 상세 근거 및 추정 계산
 - **`E1` (런웨이 추정 모델 — 24~36개월 안전선 대조)**:
-  - **기준 사실**: 2024-04 시리즈 B 약 1,000억 원 `[S2]`, 2025-08 시리즈 B 브릿지 620억 원(누적 약 2,000억 원대) `[S1]`. 2024년 매출 139억·영업손실 401억 → 2025년 매출 248억·영업손실 304억 `[S6]`.
+  - **기준 사실**: 2021년 시리즈 A 316억 원 `[S1][S2]`, 2024-04 시리즈 B 약 1,000억 원 `[S2]`, 2025-08 시리즈 B 브릿지 620억 원(누적 약 2,000억 원대) `[S1]`. 2024년 매출 139억·영업손실 401억 → 2025년 매출 248억·영업손실 304억 `[S6]`.
   - **월간 순소진액(Net Burn) 추정**: 2025년 영업손실 304억 원 ÷ 12개월 ≈ **월 25.3억 원** (2024년 약 33.4억 원/월 대비 적자폭 축소 추세).
   - **시나리오별 예상 런웨이 (2026-12 시점 기준)**:
     - *보수 시나리오* (2025-08 브릿지 620억 + 기존 잔여 현금 약 200억 가정, 2026년 추가 조달 미반영): 16개월 경과 × 25억 ≈ 400억 소진 → 잔여 약 300~420억 → **약 12~18개월** (안전선 24M 하회).
@@ -159,6 +159,52 @@
 | `S16` | 테크42 — 업스테이지 출신 창업 제조 AI 에이전트 스타트업 '텔어스(Tellus)' 인터뷰 | 2025 | https://www.tech42.co.kr/%EC%9D%B8%ED%84%B0%EB%B7%B0-%EC%86%8C%ED%86%B5-%EB%AC%B8%EC%A0%9C%EB%A1%9C-%EC%86%90%ED%95%B4-%EB%82%98%EB%8A%94-%EC%A0%9C%EC%A1%B0%EC%97%85%EC%9D%98-%EA%B8%80%EB%A1%9C%EB%B2%8C-%EC%A7%84%EC%B6%9C/ |
 | `S17` | 아이뉴스24 — 젠테, 업스테이지 출신 김근교 CCO 영입 보도 | 2024 | http://www.inews24.com/view/1696120 |
 
+### 4.3 시각화 메트릭 데이터 (dd-metrics)
+
+스코어카드 점수는 Section 1의 축별 판단을 정량화한 추정치다. 런웨이 추정과 손익은 Section 4.1 및 `[S6]`, 투자 라운드는 `[S1][S2]`, 섹터 지표는 `[S9][S11]`을 따른다. 2023년 영업손익은 이 리포트에서 확인한 수치가 없어 `null`로 기록했다.
+
+```dd-metrics
+{
+  "company": "업스테이지 (Upstage)",
+  "as_of": "2026-12-17",
+  "axis_scores": [
+    {"label": "재무·런웨이", "status": "watch", "score": 3.0, "note": "보수 12~18M / 기본 24~36M"},
+    {"label": "섹터 자금 & BM", "status": "strong", "score": 4.5, "note": "한국 VC의 AI 비중 60%, 국가 AI 예산 10.1조 원"},
+    {"label": "기술력 실체", "status": "strong", "score": 4.5, "note": "Solar LLM·Document Parse 상용화"},
+    {"label": "경영진·평판", "status": "watch", "score": 3.2, "note": "공개 검증 대응과 AXZ 통합 리스크"},
+    {"label": "커리어 복리", "status": "strong", "score": 4.2, "note": "AI 연구 및 제품 개발 레퍼런스"}
+  ],
+  "runway": {
+    "safety_min_months": 24,
+    "safety_target_months": 36,
+    "monthly_burn_krw_100m": 25.3,
+    "scenarios": [
+      {"name": "보수 시나리오 (추가 조달 미반영)", "min_months": 12, "max_months": 18, "status": "watch"},
+      {"name": "기본 시나리오 (2026 조달 반영)", "min_months": 24, "max_months": 36, "status": "strong"}
+    ]
+  },
+  "financials": {
+    "unit": "억 원",
+    "years": ["2023", "2024", "2025"],
+    "revenue": [46, 139, 248],
+    "operating_income": [null, -401, -304]
+  },
+  "funding_rounds": [
+    {"date": "2021", "round": "Series A", "amount_krw_100m": 316},
+    {"date": "2024-04", "round": "Series B", "amount_krw_100m": 1000},
+    {"date": "2025-08", "round": "Series B Bridge", "amount_krw_100m": 620}
+  ],
+  "sector_flow": {
+    "temperature": "strong",
+    "label": "초강세 순풍 (Strong Tailwind)",
+    "metrics": [
+      {"label": "한국 VC 내 AI 비중", "before": "21% (2025)", "after": "60% (2026)", "before_val": 21, "after_val": 60, "unit": "%"},
+      {"label": "국가 AI 예산", "before": "3.3조 (2025)", "after": "10.1조 (2026)", "before_val": 3.3, "after_val": 10.1, "unit": "조 원"}
+    ]
+  }
+}
+```
+
 ---
 
 ## 5. Self-Audit 체크리스트
@@ -166,3 +212,4 @@
 - [x] 모든 `[사실]` 항목에 유효한 출처 ID(`[S#]`, `[E#]`, 또는 `[R#]`)가 연결되어 있다.
 - [x] 정량 런웨이 추정(24~36개월 안전선 기준)과 산업 섹터 자금 흐름 분석이 포함되어 있다.
 - [x] 최소 3개 이상의 핵심 리스크/미확인 사항과 5~7개의 면접 역질문(Green/Red 시그널 포함)을 작성했다.
+- [x] `dd-metrics` JSON의 상태·수치·단위가 본문 및 Section 4 근거와 일치하며 검증을 통과했다.

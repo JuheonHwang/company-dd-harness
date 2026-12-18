@@ -3,6 +3,8 @@ __pycache__/
 *.pyc
 # Keep personal/private company reports and local review exports untracked
 reports/*.md
+reports/*.pdf
+reports/*.html
 !reports/.gitkeep
 inputs/*
 !inputs/.gitkeep

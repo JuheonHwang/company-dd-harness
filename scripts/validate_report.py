@@ -10,10 +10,12 @@ Checks:
    cited [S#] / [E#] IDs exist in Section 4.
 4. Minimum 3 risks/unknowns listed in Executive Summary.
 5. Between 5 and 7 interview verification questions exist in Section 3, each with Green/Red signals.
+6. Optional dd-metrics blocks contain JSON with valid runway ranges and aligned financial years/revenue.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -34,6 +36,52 @@ ALUMNI_REF_RE = re.compile(r"\[A(\d+)\]")
 URL_RE = re.compile(r"https?://\S+")
 SOURCE_ROW_RE = re.compile(r"^\|\s*`?S(\d+)`?\s*\|.*?(https?://\S+)")
 EVIDENCE_DEF_RE = re.compile(r"^-\s+\*\*`?E(\d+)`?")
+METRICS_BLOCK_RE = re.compile(
+    r"^ {0,3}```dd-metrics[ \t]*$(?:\n|\Z)(.*?)(^ {0,3}```[ \t]*$|\Z)",
+    re.MULTILINE | re.DOTALL,
+)
+
+
+def reject_json_constant(token: str) -> None:
+    raise ValueError(f"{token} is not a JSON value")
+
+
+def validate_metrics(metrics: object) -> list[str]:
+    if not isinstance(metrics, dict):
+        return ["Expected a JSON object."]
+
+    errors: list[str] = []
+    if not isinstance(metrics.get("axis_scores"), list):
+        errors.append("axis_scores must be an array.")
+
+    runway = metrics.get("runway")
+    scenarios = runway.get("scenarios") if isinstance(runway, dict) else None
+    if not isinstance(scenarios, list):
+        errors.append("runway must be an object with a scenarios array.")
+    else:
+        for index, scenario in enumerate(scenarios, start=1):
+            label = f"runway.scenarios item {index}"
+            if not isinstance(scenario, dict):
+                errors.append(f"{label} must be an object.")
+                continue
+            minimum, maximum = scenario.get("min_months"), scenario.get("max_months")
+            if type(minimum) not in (int, float) or type(maximum) not in (int, float):
+                errors.append(f"{label} must have numeric min_months and max_months.")
+            elif minimum > maximum:
+                errors.append(f"{label} must satisfy min_months <= max_months.")
+
+    if "financials" in metrics:
+        financials = metrics["financials"]
+        if not isinstance(financials, dict):
+            errors.append("financials must be an object.")
+        else:
+            years, revenue = financials.get("years"), financials.get("revenue")
+            if not isinstance(years, list) or not isinstance(revenue, list):
+                errors.append("financials.years and financials.revenue must be arrays.")
+            elif len(years) != len(revenue):
+                errors.append("financials.years and financials.revenue must have the same length.")
+
+    return errors
 
 
 def extract_section(text: str, start_prefix: str, next_prefix: str | None) -> str:
@@ -141,6 +189,20 @@ def validate_report(path: Path) -> list[str]:
             f"Each interview question must include both Green and Red signals "
             f"(questions={len(questions)}, green={green_count}, red={red_count})."
         )
+
+    # 7. Validate visualization data when present
+    for block in METRICS_BLOCK_RE.finditer(text):
+        line = text.count("\n", 0, block.start()) + 1
+        label = f"Line {line}: dd-metrics"
+        if not block.group(2):
+            errors.append(f"{label}: missing closing fence.")
+            continue
+        try:
+            metrics = json.loads(block.group(1), parse_constant=reject_json_constant)
+        except (ValueError, RecursionError) as exc:
+            errors.append(f"{label}: invalid JSON ({exc}).")
+            continue
+        errors.extend(f"{label}: {error}" for error in validate_metrics(metrics))
 
     return errors
 

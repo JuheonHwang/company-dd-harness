@@ -14,9 +14,66 @@ SAMPLE_REPORT = REPO_ROOT / "examples" / "sample-report-upstage.md"
 
 
 class TestValidateReport(unittest.TestCase):
+    def validate_with_metrics(self, block: str) -> list[str]:
+        report = SAMPLE_REPORT.read_text(encoding="utf-8")
+        before, _, remainder = report.partition("```dd-metrics\n")
+        _, _, after = remainder.partition("```")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "report.md"
+            path.write_text(before + block + after, encoding="utf-8")
+            return validate_report(path)
+
     def test_sample_report_passes(self) -> None:
         errors = validate_report(SAMPLE_REPORT)
         self.assertEqual(errors, [], f"Sample report failed validation: {errors}")
+
+    def test_report_without_metrics_passes(self) -> None:
+        self.assertEqual(self.validate_with_metrics(""), [])
+
+    def test_valid_metrics_with_equal_runway_bounds_passes(self) -> None:
+        errors = self.validate_with_metrics(
+            '```dd-metrics\n'
+            '{"axis_scores": [], "runway": {"scenarios": [{"min_months": 24, "max_months": 24}]}}\n'
+            '```'
+        )
+        self.assertEqual(errors, [])
+
+    def test_invalid_metrics_json_fails(self) -> None:
+        for data in ("{broken}", '{"axis_scores": [], "runway": {"scenarios": []}, "as_of": NaN}'):
+            with self.subTest(data=data):
+                errors = self.validate_with_metrics(f"```dd-metrics\n{data}\n```")
+                self.assertTrue(any("dd-metrics: invalid JSON" in error for error in errors), errors)
+
+    def test_unclosed_metrics_fence_fails(self) -> None:
+        errors = self.validate_with_metrics('```dd-metrics\n{"axis_scores": [], "runway": {"scenarios": []}}')
+        self.assertTrue(any("dd-metrics: missing closing fence" in error for error in errors), errors)
+
+    def test_reversed_runway_range_fails(self) -> None:
+        errors = self.validate_with_metrics(
+            '```dd-metrics\n'
+            '{"axis_scores": [], "runway": {"scenarios": [{"min_months": 36, "max_months": 24}]}}\n'
+            '```'
+        )
+        self.assertTrue(any("min_months <= max_months" in error for error in errors), errors)
+
+    def test_invalid_metrics_schema_fails(self) -> None:
+        for data, expected in (
+            ("[]", "Expected a JSON object"),
+            ('{"runway": {"scenarios": []}}', "axis_scores"),
+            ('{"axis_scores": []}', "runway"),
+            ('{"axis_scores": [], "runway": {"scenarios": [null]}}', "must be an object"),
+            (
+                '{"axis_scores": [], "runway": {"scenarios": [{"min_months": true, "max_months": 24}]}}',
+                "numeric min_months and max_months",
+            ),
+            (
+                '{"axis_scores": [], "runway": {"scenarios": []}, "financials": {"years": ["2025"], "revenue": []}}',
+                "must have the same length",
+            ),
+        ):
+            with self.subTest(data=data):
+                errors = self.validate_with_metrics(f"```dd-metrics\n{data}\n```")
+                self.assertTrue(any("dd-metrics" in error and expected in error for error in errors), errors)
 
     def test_uncited_fact_fails(self) -> None:
         text = SAMPLE_REPORT.read_text(encoding="utf-8") + "\n- `[사실]` 출처 없는 임의 주장\n"

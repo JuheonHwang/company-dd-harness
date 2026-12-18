@@ -12,7 +12,12 @@ Claude Code, Codex, Gemini CLI, Paseo 등 `AGENTS.md` / `CLAUDE.md`를 읽는 �
 - **24~36개월 런웨이 안전선 모델**: 공개 투자금·손익·인원 규모 기반으로 월간 소진액과 예상 런웨이를 정량 추정해 `안정(≥36M) / 양호(24~35M) / 주의(12~23M) / 위험(<12M)`으로 판정합니다.
 - **산업 섹터 자금 흐름 & 세간 평판**: 해당 섹터의 VC·빅테크·정책 자금 유입 온도와 함께, 업계·개발자·시장에서 이 회사가 받는 **대외 평판(긍정·비판 양면)**을 평가합니다.
 - **내부 리뷰 & LinkedIn 전직자 opt-in 슬롯**: 잡플래닛·블라인드·LinkedIn 등 로그인 필요 사이트는 우회 수집하지 않고, 사용자가 직접 복사한 내부 리뷰(`inputs/<company>-reviews.txt`)와 LinkedIn `Past company` 전직자 목록(`inputs/<company>-alumni.txt`, 모두 `.gitignore` 처리)을 넣으면 반복 조직 시그널과 실제 이직 업계 분포를 자동 요약합니다.
-- **Zero-dependency 자동 검증기**: `scripts/validate_report.py`가 출처 누락 `[사실]`, 미등록 `[S#]`/`[E#]`, 런웨이·섹터 항목 누락, 면접 역질문(Green/Red 시그널) 구성을 자동 검증합니다.
+- **Zero-dependency 자동 검증기**: `scripts/validate_report.py`가 출처 누락 `[사실]`, 미등록 `[S#]`/`[E#]`, 런웨이·섹터 항목 누락, 면접 역질문(Green/Red 시그널)과 `dd-metrics` 블록을 검증합니다. 블록이 없는 기존 리포트도 검증할 수 있습니다.
+- **정량 시각화**는 Section 4.3의 `dd-metrics` JSON으로 Figure 4종을 구성합니다.
+  1. 축별 점수와 상태를 보여주는 스코어카드
+  2. 24~36개월 안전선과 시나리오별 추정 범위를 보여주는 런웨이 게이지
+  3. 연도별 매출 및 영업손익
+  4. 투자 라운드 및 섹터 자금 흐름
 
 ---
 
@@ -37,11 +42,15 @@ cd company-dd-harness
 - LinkedIn 전직자: inputs/<company>-alumni.txt (선택, LinkedIn People → Past company 검색 결과 복사본)
 ```
 
-> `reports/*.md`와 `inputs/*`는 `.gitignore`에 등록되어 있어, 개인 조사 리포트와 내부 리뷰 원문이 실수로 원격 저장소에 푸시되지 않습니다.
+> `reports/`의 Markdown·PDF·HTML과 `inputs/*`는 `.gitignore`에 등록되어 있습니다.
 
-### 3. 리포트 자동 검증
+### 3. 리포트 검증 및 Zero-dependency PDF 내보내기
+
+Section 4.3에 [템플릿](templates/report-template.md)의 `dd-metrics` JSON 블록을 작성합니다. Python 표준 라이브러리로 검증 및 PDF 내보내기 스크립트를 실행하며 별도 Python 패키지 설치는 필요 없습니다.
+
 ```bash
-python3 scripts/validate_report.py reports/<company>-<YYYY-MM-DD>.md
+python3 scripts/validate_report.py reports/<company-slug>-<YYYY-MM-DD>.md &&
+python3 scripts/export_pdf.py reports/<company-slug>-<YYYY-MM-DD>.md
 ```
 
 ---
@@ -69,6 +78,7 @@ python3 scripts/validate_report.py reports/<company>-<YYYY-MM-DD>.md
 실제 공개 자료 검색과 v0.2 `validate_report.py` 검증을 통과한 샘플 리포트입니다.
 
 - [`examples/sample-report-upstage.md`](examples/sample-report-upstage.md)
+- PDF 데모 경로는 `examples/sample-report-upstage.pdf`입니다. 재생성하려면 `python3 scripts/export_pdf.py examples/sample-report-upstage.md`를 실행합니다.
 
 ---
 
@@ -91,10 +101,13 @@ company-dd-harness/
 ├── templates/
 │   └── report-template.md           # 개조식 요약 + 하단 근거 분리 템플릿
 ├── scripts/
+│   ├── charts.py                    # dd-metrics 기반 Figure 생성
+│   ├── export_pdf.py                # Markdown 리포트 PDF 내보내기
 │   ├── validate_report.py           # Zero-dependency 리포트 자동 검증기
 │   └── test_validate_report.py      # 검증기 단위 테스트
 ├── examples/
-│   └── sample-report-upstage.md     # 공개 기업 드라이런 데모 리포트 (v0.2)
+│   ├── sample-report-upstage.md     # 공개 기업 드라이런 데모 리포트 (v0.2)
+│   └── sample-report-upstage.pdf    # 시각화가 포함된 공개 PDF 데모
 ├── inputs/                          # 로컬 내부 리뷰 입력용 (.gitignore 처리)
 └── reports/                         # 로컬 생성 리포트 저장소 (.gitignore 처리)
 ```

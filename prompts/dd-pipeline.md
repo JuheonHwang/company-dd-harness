@@ -72,9 +72,15 @@
 
 ---
 
-## Step 4. 자동 검증 실행 (Validation)
+## Step 4. 자동 검증 및 PDF 생성
+
+Section 4.3에 [템플릿](../templates/report-template.md)의 `dd-metrics` fenced JSON 블록을 한 개 작성한다. `axis_scores`와 `runway`를 포함하고, 모든 시나리오의 `min_months`는 `max_months` 이하여야 한다. `financials`를 포함하면 `years`와 `revenue`를 같은 길이와 순서로 기록한다. 값·단위·판정은 본문과 Section 4 근거에 맞춘다.
+
+검증 실패 항목을 수정해 `PASS`를 확인한 뒤 PDF를 생성한다.
 
 ```bash
 python3 scripts/validate_report.py reports/<company-slug>-<YYYY-MM-DD>.md
+python3 scripts/export_pdf.py reports/<company-slug>-<YYYY-MM-DD>.md
 ```
-실패 항목이 있으면 수정 후 재실행해 `PASS`를 확인한다.
+
+생성된 PDF를 열어 데이터가 있는 Figure와 한글 표시를 확인하고 Self-Audit에 반영한다.
