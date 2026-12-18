@@ -50,8 +50,14 @@ METRICS = {
 }
 
 
+def _sample_without_metrics() -> str:
+    sample = SAMPLE_REPORT.read_text(encoding="utf-8")
+    sample = export_pdf.METRICS_RE.sub("", sample)
+    return "\n".join(line for line in sample.split("\n") if "dd-metrics" not in line)
+
+
 def _report_with_metrics(metrics: dict | None = None) -> str:
-    base = SAMPLE_REPORT.read_text(encoding="utf-8")
+    base = _sample_without_metrics()
     block = json.dumps(METRICS if metrics is None else metrics, ensure_ascii=False, indent=2)
     return base + f"\n\n```dd-metrics\n{block}\n```\n"
 
@@ -181,9 +187,13 @@ class TestExport(unittest.TestCase):
         self.assertIn("&lt;&amp;&gt;", html)  # company name escaped in cover/title
 
     def test_markdown_without_metrics_uses_fallback(self) -> None:
-        html = export_pdf.build_html(SAMPLE_REPORT.read_text(encoding="utf-8"), "r.md")
+        html = export_pdf.build_html(_sample_without_metrics(), "r.md")
         self.assertEqual(html.count("<svg"), 1)  # scorecard from Executive Summary table only
         self.assertIn("Visual Dashboard", html)
+
+    def test_sample_report_generates_four_figures(self) -> None:
+        html = export_pdf.build_html(SAMPLE_REPORT.read_text(encoding="utf-8"), "r.md")
+        self.assertEqual(html.count("<svg"), 4)
 
     def test_markdown_with_nothing_to_chart(self) -> None:
         html = export_pdf.build_html("# Title\n\n## 1. A\n\ntext\n\n## 2. B\n\nmore\n", "r.md")
