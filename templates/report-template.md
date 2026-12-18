@@ -131,6 +131,52 @@
 | `S1` | ... | YYYY-MM | https://... |
 | `S2` | ... | YYYY-MM | https://... |
 
+### 4.3 시각화 메트릭 데이터 (dd-metrics)
+
+아래 JSON 예시를 해당 기업의 기준일, 평가 점수, 확인된 수치 및 런웨이 추정으로 교체한다. Section 1~2의 판정 및 Section 4.1의 수치·단위와 맞춘다. 재무 시계열의 연도와 각 수치 배열은 같은 순서로 맞추고, 확인되지 않은 연도별 수치는 `null`로 기록한다. 재무 시계열을 확보하지 못하면 `financials`를 생략할 수 있다.
+
+```dd-metrics
+{
+  "company": "업스테이지 (Upstage)",
+  "as_of": "2026-12-17",
+  "axis_scores": [
+    {"label": "재무·런웨이", "status": "watch", "score": 3.0, "note": "보수 12~18M / 기본 24~36M"},
+    {"label": "섹터 자금 & BM", "status": "strong", "score": 4.5, "note": "한국 VC의 AI 비중 60%, 국가 AI 예산 10.1조 원"},
+    {"label": "기술력 실체", "status": "strong", "score": 4.5, "note": "Solar LLM·Document Parse 상용화"},
+    {"label": "경영진·평판", "status": "watch", "score": 3.2, "note": "공개 검증 대응과 AXZ 통합 리스크"},
+    {"label": "커리어 복리", "status": "strong", "score": 4.2, "note": "AI 연구 및 제품 개발 레퍼런스"}
+  ],
+  "runway": {
+    "safety_min_months": 24,
+    "safety_target_months": 36,
+    "monthly_burn_krw_100m": 25.3,
+    "scenarios": [
+      {"name": "보수 시나리오 (추가 조달 미반영)", "min_months": 12, "max_months": 18, "status": "watch"},
+      {"name": "기본 시나리오 (2026 조달 반영)", "min_months": 24, "max_months": 36, "status": "strong"}
+    ]
+  },
+  "financials": {
+    "unit": "억 원",
+    "years": ["2023", "2024", "2025"],
+    "revenue": [46, 139, 248],
+    "operating_income": [null, -401, -304]
+  },
+  "funding_rounds": [
+    {"date": "2021", "round": "Series A", "amount_krw_100m": 316},
+    {"date": "2024-04", "round": "Series B", "amount_krw_100m": 1000},
+    {"date": "2025-08", "round": "Series B Bridge", "amount_krw_100m": 620}
+  ],
+  "sector_flow": {
+    "temperature": "strong",
+    "label": "초강세 순풍 (Strong Tailwind)",
+    "metrics": [
+      {"label": "한국 VC 내 AI 비중", "before": "21% (2025)", "after": "60% (2026)", "before_val": 21, "after_val": 60, "unit": "%"},
+      {"label": "국가 AI 예산", "before": "3.3조 (2025)", "after": "10.1조 (2026)", "before_val": 3.3, "after_val": 10.1, "unit": "조 원"}
+    ]
+  }
+}
+```
+
 ---
 
 ## 5. Self-Audit 체크리스트
@@ -138,3 +184,5 @@
 - [ ] 모든 `[사실]` 항목에 유효한 출처 ID(`[S#]`, `[E#]`, 또는 `[R#]`)가 연결되어 있다.
 - [ ] 정량 런웨이 추정(24~36개월 안전선 기준)과 산업 섹터 자금 흐름 분석이 포함되어 있다.
 - [ ] 최소 3개 이상의 핵심 리스크/미확인 사항과 5~7개의 면접 역질문(Green/Red 시그널 포함)을 작성했다.
+- [ ] `dd-metrics` JSON의 상태·수치·단위가 본문 및 Section 4 근거와 일치하며 검증을 통과했다.
+- [ ] `scripts/export_pdf.py`로 PDF를 생성하고 시각화와 한글 표시를 확인했다.
